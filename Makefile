@@ -19,6 +19,9 @@ risk:
 crisis:
 	.venv/bin/python -m riesgo_bolsa.crisis
 
+final:
+	.venv/bin/python -m riesgo_bolsa.final
+
 test:
 	.venv/bin/python -m pytest -q
 
