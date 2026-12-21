@@ -13,6 +13,12 @@ explore:
 backtest:
 	.venv/bin/python -m riesgo_bolsa.backtest
 
+risk:
+	.venv/bin/python -m riesgo_bolsa.risk_report
+
+crisis:
+	.venv/bin/python -m riesgo_bolsa.crisis
+
 test:
 	.venv/bin/python -m pytest -q
 
