@@ -7,6 +7,9 @@ setup:
 data:
 	.venv/bin/python -m riesgo_bolsa.ingest --start 2015-01-01 --end $$(date -u +%F)
 
+explore:
+	.venv/bin/python -m riesgo_bolsa.explore
+
 test:
 	.venv/bin/python -m pytest -q
 
