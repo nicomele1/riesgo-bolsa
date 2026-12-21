@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from riesgo_bolsa.models.advanced import m2_mean_reversion, m3_regimes
 from riesgo_bolsa.models.baselines import HORIZON, m0_climatology, m1_block_bootstrap
 from riesgo_bolsa.scoring import crps_sample, pinball_sample
 
@@ -66,13 +67,46 @@ def run_backtest(root: Path, seed: int = 2027) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def run_advanced_backtest(root: Path, seed: int = 2027) -> pd.DataFrame:
+    """Run M2 and M3 over the same forward origins as the baseline backtest."""
+    daily = realized_daily(root)
+    rng = np.random.default_rng(seed)
+    rows: list[dict[str, object]] = []
+    for origin in monthly_origins(daily):
+        observed = target_mean(daily, origin)
+        if observed is None:
+            continue
+        for model, simulator in [("M2", m2_mean_reversion), ("M3", m3_regimes)]:
+            try:
+                samples = simulator(origin, root, rng)
+            except ValueError:
+                continue
+            rows.append(
+                {
+                    "origin": origin.date().isoformat(),
+                    "model": model,
+                    "observed_mean_price": observed,
+                    "crps": crps_sample(samples, observed),
+                    "pinball_0.50": pinball_sample(samples, observed, 0.50),
+                    "pinball_0.90": pinball_sample(samples, observed, 0.90),
+                    "pinball_0.95": pinball_sample(samples, observed, 0.95),
+                    "probability_above_500": float(np.mean(samples > 500)),
+                    "observation_above_500": float(observed > 500),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     root = Path(__file__).resolve().parents[2]
     output = root / "reports/tables/backtest_baselines.csv"
     output.parent.mkdir(parents=True, exist_ok=True)
     frame = run_backtest(root)
     frame.to_csv(output, index=False)
-    print(frame.groupby("model")["crps"].agg(["count", "mean"]).to_string())
+    advanced = run_advanced_backtest(root)
+    advanced.to_csv(root / "reports/tables/backtest_advanced.csv", index=False)
+    all_scores = pd.concat([frame, advanced], ignore_index=True)
+    print(all_scores.groupby("model")["crps"].agg(["count", "mean"]).to_string())
 
 
 if __name__ == "__main__":
