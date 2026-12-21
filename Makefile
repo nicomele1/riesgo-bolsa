@@ -10,6 +10,9 @@ data:
 explore:
 	.venv/bin/python -m riesgo_bolsa.explore
 
+backtest:
+	.venv/bin/python -m riesgo_bolsa.backtest
+
 test:
 	.venv/bin/python -m pytest -q
 
