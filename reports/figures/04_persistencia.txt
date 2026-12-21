@@ -1,0 +1,1 @@
+Los precios consecutivos muestran persistencia, pero también observaciones extremas.
