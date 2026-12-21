@@ -1,0 +1,10 @@
+duckdb<2,>=1.1
+numpy<3,>=1.26
+pandas<3,>=2.0
+pyarrow<20,>=14
+PyYAML<7,>=6
+requests<3,>=2.31
+
+[dev]
+pytest<9,>=8
+ruff<1,>=0.8

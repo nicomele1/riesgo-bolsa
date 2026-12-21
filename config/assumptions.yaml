@@ -1,0 +1,44 @@
+project:
+  language: es
+  source_label:
+    value: ilustrativo
+    unit: etiqueta
+    source: decisión propia; la demanda del comercializador es una fracción fija de DemaCome del sistema
+
+data:
+  start_date:
+    value: "2010-01-01"
+    unit: fecha
+    source: decisión propia; permite una historia suficientemente larga y conserva 24 meses para prueba final
+  request_pause_seconds:
+    value: 1.0
+    unit: segundos entre solicitudes
+    source: decisión propia; limita carga sobre la API pública de XM
+  price_lag_days:
+    value: 3
+    unit: días
+    source: provisional; reportado por repositorios de referencia, pendiente de medición con vintages SIMEM
+  hydro_lag_days:
+    value: 1
+    unit: días
+    source: provisional; pendiente de medición directa
+
+portfolio:
+  demand_fraction:
+    value: 0.01
+    unit: fracción de DemaCome del sistema
+    source: ilustrativo; debe cambiarse antes de interpretar montos absolutos
+
+hedge:
+  contract_price_source:
+    value: PrecPromCont
+    unit: código XM
+    source: decisión propia; precio promedio de contratos del sistema como base neutral
+  budget_definition:
+    value: full_demand_at_contract_price
+    unit: definición
+    source: decisión propia; B es el costo de toda la demanda a K
+  alpha:
+    value: 0.95
+    unit: nivel de riesgo
+    source: decisión propia; compatible con el tamaño esperado de la muestra
