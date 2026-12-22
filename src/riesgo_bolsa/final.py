@@ -15,7 +15,13 @@ from riesgo_bolsa.scoring import crps_sample, pinball_sample
 
 def final_origins(daily: pd.DataFrame, months: int = 24) -> list[pd.Timestamp]:
     """Return the reserved monthly origins exactly once."""
-    latest_complete_month = daily["day"].max().to_period("M").to_timestamp()
+    latest_day = daily["day"].max()
+    latest_month = latest_day.to_period("M").to_timestamp()
+    latest_month_rows = daily[daily["day"] >= latest_month]
+    if latest_month_rows["day"].nunique() < latest_day.days_in_month:
+        latest_complete_month = latest_month - pd.DateOffset(months=1)
+    else:
+        latest_complete_month = latest_month
     first = latest_complete_month - pd.DateOffset(months=months - 1)
     last = latest_complete_month
     return list(pd.date_range(first, last, freq="MS"))
