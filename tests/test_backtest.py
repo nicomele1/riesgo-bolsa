@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from riesgo_bolsa.backtest import run_origins, score_row, target_window, write_tables
+from riesgo_bolsa.backtest import hedge_history, run_origins, score_row, target_window, write_tables
 from riesgo_bolsa.config import load_assumptions
 from riesgo_bolsa.information import information_set
 from riesgo_bolsa.losses import unit_losses
@@ -27,6 +27,8 @@ def test_backtest_runs_from_end_to_end_and_repeats(make_root, tmp_path) -> None:
     assert row["realized_loss"] == pytest.approx(expected)
     energy = window["demand"].sum() * a.demand_fraction
     assert row["realized_loss_cop"] == pytest.approx(expected * energy)
+    hedge = hedge_history(first, a)
+    assert (hedge[["no_coverage", "partial", "full_coverage"]].sum(axis=1) == 3).all()
     write_tables(first, tmp_path / "out", "backtest", a.alpha)
     summary = pd.read_csv(tmp_path / "out/backtest_model_summary.csv").set_index("model")
     assert summary.loc["M1", "crps_minus_m1"] == 0

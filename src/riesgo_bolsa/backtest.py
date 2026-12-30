@@ -172,6 +172,22 @@ def risk_tests(result: BacktestResult, alpha: float) -> pd.DataFrame:
     return pd.DataFrame([tests])
 
 
+def hedge_history(result: BacktestResult, a: Assumptions) -> pd.DataFrame:
+    """Count the coverage decisions over all origins for several contract prices and limits."""
+    rows = []
+    contract = result.risk["contract_price"].to_numpy()
+    for multiplier in a.contract_multipliers:
+        losses = result.cost_draws - multiplier * contract[:, None]
+        for limit in a.es_limits:
+            c = np.array([closed_form_coverage(x, a.alpha, limit) for x in losses])
+            rows.append(
+                {"contract_multiplier": multiplier, "es_limit": limit, "origins": c.size,
+                 "no_coverage": int((c == 0).sum()), "partial": int(((c > 0) & (c < 1)).sum()),
+                 "full_coverage": int((c == 1).sum()), "mean_coverage": float(c.mean())}
+            )
+    return pd.DataFrame(rows)
+
+
 def write_tables(result: BacktestResult, output: Path, prefix: str, alpha: float) -> None:
     """Write every backtest table under a common prefix."""
     output.mkdir(parents=True, exist_ok=True)
@@ -195,6 +211,9 @@ def main() -> None:
     origins = backtest_origins(assumptions)
     result = run_origins(PROJECT_ROOT, origins, assumptions)
     write_tables(result, output, "backtest", assumptions.alpha)
+    hedge = hedge_history(result, assumptions)
+    hedge.to_csv(output / "backtest_hedge.csv", index=False)
+    print(f"\nbacktest_hedge\n{hedge.round(3).to_string(index=False)}")
     power = pd.DataFrame(power_table(len(origins), 1 - assumptions.alpha, SEED))
     power.to_csv(output / "backtest_power.csv", index=False)
     print(f"\nbacktest_power\n{power.round(3).to_string(index=False)}")
