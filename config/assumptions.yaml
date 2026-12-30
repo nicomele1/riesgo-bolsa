@@ -1,5 +1,4 @@
 project:
-  language: es
   source_label:
     value: ilustrativo
     unit: etiqueta
@@ -7,38 +6,71 @@ project:
 
 data:
   start_date:
-    value: "2010-01-01"
+    value: "2015-01-01"
     unit: fecha
-    source: decisión propia; permite una historia suficientemente larga y conserva 24 meses para prueba final
+    source: decisión propia; es la fecha con la que se bajaron los datos de la prueba final
+  cutoff_date:
+    value: "2026-11-30"
+    unit: fecha
+    source: último mes completo cuando se corrió la prueba final (2026-12-22); fija el periodo reservado
+  final_months:
+    value: 24
+    unit: meses
+    source: decisión propia; docs/protocolo.md
   request_pause_seconds:
     value: 1.0
     unit: segundos entre solicitudes
-    source: decisión propia; limita carga sobre la API pública de XM
-  price_lag_days:
-    value: 3
+    source: decisión propia; limita la carga sobre la API pública de XM
+
+# Días entre el origen y el último dato que se supone conocido.
+lags:
+  price_days:
+    value: 4
     unit: días
-    source: provisional; reportado por repositorios de referencia, pendiente de medición con vintages SIMEM
-  hydro_lag_days:
-    value: 1
+    source: provisional; en la descarga del 2026-12-20 el último precio era de 3 días antes; se deja uno de margen
+  demand_days:
+    value: 4
     unit: días
-    source: provisional; pendiente de medición directa
+    source: provisional; misma medición que el precio, una sola observación
+  hydro_days:
+    value: 2
+    unit: días
+    source: provisional; en la descarga del 2026-12-20 el último dato era de 1 día antes; se deja uno de margen
+  reservoir_days:
+    value: 2
+    unit: días
+    source: provisional; misma medición que los aportes
+  contract_days:
+    value: 6
+    unit: días
+    source: provisional; en la descarga del 2026-12-20 el último dato era de 5 días antes; se deja uno de margen
 
 portfolio:
   demand_fraction:
     value: 0.01
     unit: fracción de DemaCome del sistema
-    source: ilustrativo; debe cambiarse antes de interpretar montos absolutos
+    source: ilustrativo; no corresponde a ninguna empresa
+
+risk:
+  alpha:
+    value: 0.95
+    unit: nivel de riesgo
+    source: decisión propia; compatible con el tamaño de la muestra
+  report_origin:
+    value: "2026-12-01"
+    unit: fecha
+    source: decisión propia; primer día después del corte de datos
 
 hedge:
   contract_price_source:
     value: PrecPromCont
     unit: código XM
-    source: decisión propia; precio promedio de contratos del sistema como base neutral
+    source: decisión propia; promedio de contratos del sistema, no una cotización
   budget_definition:
     value: full_demand_at_contract_price
     unit: definición
-    source: decisión propia; B es el costo de toda la demanda a K
-  alpha:
-    value: 0.95
-    unit: nivel de riesgo
-    source: decisión propia; compatible con el tamaño esperado de la muestra
+    source: decisión propia; B es el costo a K de la demanda de cada escenario
+  es_limit:
+    value: 50.0
+    unit: COP/kWh
+    source: ilustrativo; límite R sobre el ES de la pérdida unitaria a 30 días, no sale de ninguna norma

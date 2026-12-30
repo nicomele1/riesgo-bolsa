@@ -1,29 +1,39 @@
-.PHONY: setup data test lint
+.PHONY: setup data explore backtest risk crisis final posthoc report test lint
+
+PY := .venv/bin/python
 
 setup:
 	python3 -m venv .venv
-	.venv/bin/python -m pip install -e '.[dev]'
+	$(PY) -m pip install -e '.[dev]'
 
+# The start date and the cutoff live in config/assumptions.yaml.
 data:
-	.venv/bin/python -m riesgo_bolsa.ingest --start 2015-01-01 --end $$(date -u +%F)
+	$(PY) -m riesgo_bolsa.ingest
 
 explore:
-	.venv/bin/python -m riesgo_bolsa.explore
+	$(PY) -m riesgo_bolsa.explore
 
 backtest:
-	.venv/bin/python -m riesgo_bolsa.backtest
+	$(PY) -m riesgo_bolsa.backtest
 
 risk:
-	.venv/bin/python -m riesgo_bolsa.risk_report
+	$(PY) -m riesgo_bolsa.risk_report
 
 crisis:
-	.venv/bin/python -m riesgo_bolsa.crisis
+	$(PY) -m riesgo_bolsa.crisis
 
+# One-shot targets. Both refuse to run twice and neither is part of `report`.
 final:
-	.venv/bin/python -m riesgo_bolsa.final
+	$(PY) -m riesgo_bolsa.final
+
+posthoc:
+	$(PY) -m riesgo_bolsa.posthoc
+
+report: explore backtest risk crisis
+	$(PY) -m riesgo_bolsa.report
 
 test:
-	.venv/bin/python -m pytest -q
+	$(PY) -m pytest -q
 
 lint:
-	.venv/bin/python -m ruff check .
+	$(PY) -m ruff check .
