@@ -27,15 +27,15 @@ lags:
   price_days:
     value: 4
     unit: días
-    source: provisional; en la descarga del 2026-12-20 el último precio era de 3 días antes; se deja uno de margen
+    source: provisional; en las descargas del 2026-12-20 y 2026-12-29 el último precio era de 3 días antes; se deja uno de margen
   demand_days:
-    value: 4
+    value: 6
     unit: días
-    source: provisional; misma medición que el precio, una sola observación
+    source: provisional; en las descargas del 2026-12-20 y 2026-12-29 los dos últimos días publicados traían cerca del 22 % de la demanda; el último día completo era de 5 días antes y se deja uno de margen
   hydro_days:
     value: 2
     unit: días
-    source: provisional; en la descarga del 2026-12-20 el último dato era de 1 día antes; se deja uno de margen
+    source: provisional; en las descargas del 2026-12-20 y 2026-12-29 el último dato era de 1 día antes; se deja uno de margen
   reservoir_days:
     value: 2
     unit: días
@@ -43,7 +43,7 @@ lags:
   contract_days:
     value: 6
     unit: días
-    source: provisional; en la descarga del 2026-12-20 el último dato era de 5 días antes; se deja uno de margen
+    source: provisional; en las descargas del 2026-12-20 y 2026-12-29 el último dato era de 5 días antes; se deja uno de margen
 
 portfolio:
   demand_fraction:
@@ -74,3 +74,11 @@ hedge:
     value: 50.0
     unit: COP/kWh
     source: ilustrativo; límite R sobre el ES de la pérdida unitaria a 30 días, no sale de ninguna norma
+  sensitivity_contract_multipliers:
+    value: [0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0]
+    unit: múltiplos de K
+    source: decisión propia; rejilla de sensibilidad
+  sensitivity_es_limits:
+    value: [0.0, 25.0, 50.0, 100.0, 200.0]
+    unit: COP/kWh
+    source: decisión propia; rejilla de sensibilidad

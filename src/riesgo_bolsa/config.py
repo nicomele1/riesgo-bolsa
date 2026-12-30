@@ -37,6 +37,8 @@ class Assumptions:
     alpha: float
     report_origin: pd.Timestamp
     es_limit: float
+    contract_multipliers: tuple[float, ...]
+    es_limits: tuple[float, ...]
 
 
 @lru_cache(maxsize=4)
@@ -62,6 +64,8 @@ def load_assumptions(path: Path = ASSUMPTIONS_PATH) -> Assumptions:
         alpha=float(value("risk", "alpha")),
         report_origin=pd.Timestamp(value("risk", "report_origin")),
         es_limit=float(value("hedge", "es_limit")),
+        contract_multipliers=tuple(value("hedge", "sensitivity_contract_multipliers")),
+        es_limits=tuple(value("hedge", "sensitivity_es_limits")),
     )
     if not result.cutoff_date.is_month_end:
         raise ValueError("cutoff_date must be the last day of a month")

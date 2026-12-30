@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
+
+from riesgo_bolsa.config import Lags, load_assumptions
+from riesgo_bolsa.market import TIME_COLUMN, daily_market, load_table
 
 
 @dataclass(frozen=True)
@@ -19,36 +22,39 @@ class InformationSet:
     hydro_daily: pd.DataFrame
     reservoir_daily: pd.DataFrame
     contract_price_daily: pd.DataFrame
+    daily: pd.DataFrame
+
+    @property
+    def contract_price(self) -> float:
+        """Last contract price known at the origin, in COP/kWh."""
+        known = self.contract_price_daily.dropna(subset=["value"]).sort_values("date")
+        if known.empty:
+            raise ValueError(f"No contract price known at {self.origin_date.date()}")
+        return float(known["value"].iloc[-1])
 
 
-def information_set(origin_date: date | str | pd.Timestamp, root: Path) -> InformationSet:
-    """Return only records conservatively available at ``origin_date``."""
+def information_set(
+    origin_date: date | str | pd.Timestamp, root: Path, lags: Lags | None = None
+) -> InformationSet:
+    """Return only records conservatively available at ``origin_date``.
+
+    A lag of ``n`` days means that the last known day is ``origin_date - n``.
+    """
     origin = pd.Timestamp(origin_date).normalize()
-    price = pd.read_parquet(root / "data/processed/price_hourly.parquet")
-    demand = pd.read_parquet(root / "data/processed/demand_hourly.parquet")
-    hydro = pd.read_parquet(root / "data/processed/hydro_daily.parquet")
-    reservoir = pd.read_parquet(root / "data/processed/reservoir_daily.parquet")
-    contracts = pd.read_parquet(root / "data/processed/contract_price_daily.parquet")
-    price_cutoff = origin - timedelta(days=3)
-    daily_cutoff = origin - timedelta(days=1)
+    lags = lags or load_assumptions().lags
+
+    def known(name: str, lag: int) -> pd.DataFrame:
+        frame = load_table(root, name)
+        return frame[frame[TIME_COLUMN[name]] < origin - pd.Timedelta(days=lag - 1)].copy()
+
+    price = known("price_hourly", lags.price)
+    demand = known("demand_hourly", lags.demand)
     return InformationSet(
         origin_date=origin,
-        price_hourly=price[price["timestamp"] < price_cutoff].copy(),
-        demand_hourly=demand[demand["timestamp"] < daily_cutoff].copy(),
-        hydro_daily=hydro[hydro["date"] < daily_cutoff].copy(),
-        reservoir_daily=reservoir[reservoir["date"] < daily_cutoff].copy(),
-        contract_price_daily=contracts[contracts["date"] < daily_cutoff].copy(),
+        price_hourly=price,
+        demand_hourly=demand,
+        hydro_daily=known("hydro_daily", lags.hydro),
+        reservoir_daily=known("reservoir_daily", lags.reservoir),
+        contract_price_daily=known("contract_price_daily", lags.contract),
+        daily=daily_market(price, demand),
     )
-
-
-def daily_price_from_information(info: InformationSet) -> pd.DataFrame:
-    """Build demand-weighted daily price from the point-in-time information set."""
-    merged = info.price_hourly.merge(info.demand_hourly, on="timestamp", suffixes=("_price", "_demand"))
-    merged["day"] = merged["timestamp"].dt.floor("D")
-    merged["weighted"] = merged["value_price"] * merged["value_demand"]
-    result = merged.groupby("day", as_index=False).agg(
-        weighted=("weighted", "sum"), demand=("value_demand", "sum"), hours=("timestamp", "size")
-    )
-    result["price"] = result["weighted"] / result["demand"]
-    result = result[result["hours"] == 24].copy()
-    return result.sort_values("day").reset_index(drop=True)

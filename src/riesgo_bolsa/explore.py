@@ -7,35 +7,23 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 
-FINAL_MONTHS = 24
+from riesgo_bolsa.config import load_assumptions
+from riesgo_bolsa.market import daily_market, load_table
+from riesgo_bolsa.periods import reserved_period
 
 
 def load_pre_final(root: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Load and cut all exploratory data before the reserved final period."""
-    price = pd.read_parquet(root / "data/processed/price_hourly.parquet")
-    demand = pd.read_parquet(root / "data/processed/demand_hourly.parquet")
-    hydro = pd.read_parquet(root / "data/processed/hydro_daily.parquet")
-    reservoir = pd.read_parquet(root / "data/processed/reservoir_daily.parquet")
-    latest = min(price["timestamp"].max(), demand["timestamp"].max())
-    cutoff = (latest.to_period("M") - FINAL_MONTHS).to_timestamp()
+    price = load_table(root, "price_hourly")
+    demand = load_table(root, "demand_hourly")
+    hydro = load_table(root, "hydro_daily")
+    reservoir = load_table(root, "reservoir_daily")
+    cutoff = reserved_period(load_assumptions()).start
     price = price[price["timestamp"] < cutoff].copy()
     demand = demand[demand["timestamp"] < cutoff].copy()
     hydro = hydro[hydro["date"] < cutoff].copy()
     reservoir = reservoir[reservoir["date"] < cutoff].copy()
     return price, demand, hydro, reservoir
-
-
-def daily_weighted_price(price: pd.DataFrame, demand: pd.DataFrame) -> pd.DataFrame:
-    """Compute demand-weighted daily price and daily demand."""
-    merged = price.merge(demand, on="timestamp", suffixes=("_price", "_demand"))
-    merged["day"] = merged["timestamp"].dt.floor("D")
-    merged["weighted"] = merged["value_price"] * merged["value_demand"]
-    daily = merged.groupby("day", as_index=False).agg(
-        weighted=("weighted", "sum"), demand=("value_demand", "sum"), hours=("timestamp", "size")
-    )
-    daily["price"] = daily["weighted"] / daily["demand"]
-    daily["log_price"] = daily["price"].map(lambda x: pd.NA if x <= 0 else __import__("math").log(x))
-    return daily
 
 
 def monthly_frame(daily: pd.DataFrame) -> pd.DataFrame:
@@ -62,7 +50,7 @@ def generate(root: Path) -> None:
     figures = root / "reports/figures"
     figures.mkdir(parents=True, exist_ok=True)
     price, demand, hydro, reservoir = load_pre_final(root)
-    daily = daily_weighted_price(price, demand)
+    daily = daily_market(price, demand)
     monthly = monthly_frame(daily)
 
     fig, ax = plt.subplots(figsize=(10, 4))

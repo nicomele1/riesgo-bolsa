@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from itertools import pairwise
-from pathlib import Path
 
 import numpy as np
-import pandas as pd
 
-from riesgo_bolsa.information import daily_price_from_information, information_set
-from riesgo_bolsa.models.baselines import HORIZON, N_PATHS
+from riesgo_bolsa.information import InformationSet
+from riesgo_bolsa.models.baselines import N_PATHS
+from riesgo_bolsa.models.target import Target, resolve_target
+from riesgo_bolsa.periods import HORIZON
 
 
 @dataclass(frozen=True)
@@ -63,18 +63,24 @@ def estimate_m2(log_prices: np.ndarray) -> M2Params:
     )
 
 
-def simulate_m2(history: np.ndarray, params: M2Params, rng: np.random.Generator) -> np.ndarray:
-    """Simulate M2 paths and return their 30-day arithmetic means."""
+def simulate_m2(
+    history: np.ndarray,
+    params: M2Params,
+    rng: np.random.Generator,
+    skipped: int = 0,
+    days: int = HORIZON,
+) -> np.ndarray:
+    """Simulate M2 paths and average the ``days`` that follow the first ``skipped`` ones."""
     x0 = float(np.asarray(history)[-1])
-    paths = np.empty((N_PATHS, HORIZON), dtype=float)
+    paths = np.empty((N_PATHS, skipped + days), dtype=float)
     current = np.full(N_PATHS, x0)
-    for step in range(HORIZON):
+    for step in range(skipped + days):
         jumps = rng.random(N_PATHS) < params.jump_probability
         shock = rng.normal(0.0, params.sigma, N_PATHS)
         shock[jumps] += rng.normal(params.jump_mean, params.jump_std, jumps.sum())
         current = current + params.kappa * (params.theta - current) + shock
         paths[:, step] = current
-    return np.exp(paths).mean(axis=1)
+    return np.exp(paths[:, skipped:]).mean(axis=1)
 
 
 def estimate_m3(log_prices: np.ndarray, hydro: np.ndarray | None = None) -> M3Params:
@@ -126,35 +132,43 @@ def _transition_by_hydro(states: np.ndarray, hydro: np.ndarray, selected: int) -
     return transitions / transitions.sum(axis=1, keepdims=True)
 
 
-def simulate_m3(history: np.ndarray, params: M3Params, rng: np.random.Generator) -> np.ndarray:
-    """Simulate M3 paths with a frozen transition matrix."""
+def simulate_m3(
+    history: np.ndarray,
+    params: M3Params,
+    rng: np.random.Generator,
+    skipped: int = 0,
+    days: int = HORIZON,
+) -> np.ndarray:
+    """Simulate M3 with a frozen transition matrix and average the target days."""
     initial = int(np.asarray(history)[-1] > params.threshold)
     states = np.full(N_PATHS, initial, dtype=int)
-    paths = np.empty((N_PATHS, HORIZON), dtype=float)
-    for step in range(HORIZON):
+    paths = np.empty((N_PATHS, skipped + days), dtype=float)
+    for step in range(skipped + days):
         uniforms = rng.random(N_PATHS)
         probabilities = params.transition[states, 1]
         states = (uniforms < probabilities).astype(int)
         paths[:, step] = rng.normal(params.means[states], params.sigma)
-    return np.exp(paths).mean(axis=1)
+    return np.exp(paths[:, skipped:]).mean(axis=1)
 
 
-def _history(origin: pd.Timestamp, root: Path) -> np.ndarray:
-    daily = daily_price_from_information(information_set(origin, root))
-    return np.log(daily["price"].to_numpy(dtype=float))
-
-
-def m2_mean_reversion(origin: pd.Timestamp, root: Path, rng: np.random.Generator) -> np.ndarray:
+def m2_mean_reversion(
+    info: InformationSet, rng: np.random.Generator, target: Target | None = None
+) -> np.ndarray:
     """Fit and simulate M2 at one point-in-time origin."""
-    history = _history(origin, root)
-    return simulate_m2(history, estimate_m2(history), rng)
+    target = resolve_target(info, target)
+    history = np.log(info.daily["price"].to_numpy(dtype=float))
+    return simulate_m2(
+        history, estimate_m2(history), rng, target.skipped_steps(info), target.days
+    )
 
 
-def m3_regimes(origin: pd.Timestamp, root: Path, rng: np.random.Generator) -> np.ndarray:
+def m3_regimes(
+    info: InformationSet, rng: np.random.Generator, target: Target | None = None
+) -> np.ndarray:
     """Fit and simulate M3 at one point-in-time origin."""
-    info = information_set(origin, root)
-    daily = daily_price_from_information(info)
+    target = resolve_target(info, target)
     hydro = info.hydro_daily.rename(columns={"date": "day", "value": "hydro"})
-    joined = daily.merge(hydro, on="day", how="inner")
+    joined = info.daily.merge(hydro[["day", "hydro"]], on="day", how="inner")
     history = np.log(joined["price"].to_numpy(dtype=float))
-    return simulate_m3(history, estimate_m3(history, joined["hydro"].to_numpy()), rng)
+    params = estimate_m3(history, joined["hydro"].to_numpy())
+    return simulate_m3(history, params, rng, target.skipped_steps(info), target.days)
