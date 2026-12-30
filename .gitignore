@@ -6,5 +6,3 @@ __pycache__/
 *.egg-info/
 data/raw/
 data/processed/
-reports/tables/*.csv
-reports/tables/*.done

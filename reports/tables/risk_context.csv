@@ -1,0 +1,2 @@
+origin,last_price_day,last_price,contract_price,es_limit,demand_fraction,mean_energy_kwh,probability_of_loss,coverage_cvxpy,coverage_formula
+2026-12-01,2026-11-27,919.896029422423,335.54772,50.0,0.01,74629275.96502699,0.9904,0.9999999999999833,1.0
