@@ -1,8 +1,19 @@
 # Evaluación final reservada
 
-La evaluación final se ejecuta una sola vez con `make final`. Usa los últimos 24 meses completos
-disponibles y crea el marcador `reports/tables/final_reserved_24m.done` para impedir una segunda
-ejecución accidental.
+## Resultado original
 
-El archivo de resultados es generado, no editado a mano. Después de esta evaluación no se permite
-cambiar modelos, supuestos, hiperparámetros ni el periodo de prueba para mejorar la comparación.
+Se corrió una sola vez, el 22 de diciembre de 2026, con el código del commit `82184d7`. Son 24
+orígenes, de diciembre de 2024 a noviembre de 2026. El resultado está en
+`reports/tables/final_reserved_24m.csv`. No se repite, no se edita y no se borra. `make final` se
+niega a correr.
+
+Tenía dos defectos, encontrados después:
+
+- El horizonte de M1, M2 y M3 estaba corrido tres días hacia atrás.
+- Su primer mes, diciembre de 2024, también estaba en el backtest usado para comparar los modelos.
+
+## Corrección posterior
+
+`make posthoc` evalúa los modelos corregidos en los mismos 24 meses. También corre una sola vez y
+escribe archivos aparte, `posthoc_correction_*.csv`. No es confirmatoria, porque el resultado
+original ya se conocía al hacer la corrección. No se usa para elegir modelo.
