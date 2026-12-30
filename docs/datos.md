@@ -16,19 +16,25 @@ Las métricas de la primera versión son:
 | `reservoir_daily` | `VoluUtilDiarEner` | diaria | kWh |
 | `contract_price_daily` | `PrecPromCont` | diaria | COP/kWh |
 
-NOAA CPC aporta el índice semanal Niño 3.4. Se descargará como fuente climática independiente en una
-fase posterior, conservando su fecha de publicación y no solo la semana centrada.
+NOAA CPC aporta el índice ONI. `make data` lo guarda en `data/raw/noaa_oni.txt`. Solo se usa para
+identificar episodios de El Niño mirando hacia atrás; ningún modelo lo recibe.
 
 ## Caché e idempotencia
 
-Las consultas se dividen por mes. La respuesta JSON se guarda con el nombre `AAAA-MM.json`; una segunda
-corrida lee esa respuesta local y no vuelve a consultar XM. Las tablas procesadas se escriben en Parquet
-y se exponen como vistas en `data/processed/riesgo_bolsa.duckdb`.
+Las consultas se dividen por mes. La respuesta se guarda como `AAAA-MM.json`. Un mes completo se lee
+de esa copia. Un mes al que le faltan días se vuelve a pedir en cada corrida.
 
-La API puede revisar datos históricos. Por eso la capa cruda no se reemplaza con un único valor
-"definitivo" sin guardar la respuesta que lo originó. Las versiones de liquidación de SIMEM se
-incorporarán en la fase de información disponible, cuando se haya fijado el rango y el acceso a sus
-vintages.
+XM revisa sus datos. Si la respuesta cambia, la anterior se archiva en `versions/`, dentro de la
+carpeta de cada serie. Una respuesta con menos días nunca reemplaza a una más completa.
+
+Las tablas procesadas se escriben en Parquet y se ven en `data/processed/riesgo_bolsa.duckdb`. Los
+modelos y reportes solo leen hasta la fecha de corte.
+
+## Demanda parcial
+
+Los dos últimos días de demanda llegan incompletos. En la descarga del 20 de diciembre de 2026, los
+días 16 y 17 traían cerca del 22 % de su valor. En la del 29 ya estaban completos, y los días 25 y 26
+mostraban lo mismo. Por eso el rezago supuesto para la demanda es de 6 días.
 
 ## Calidad verificada en la primera descarga
 

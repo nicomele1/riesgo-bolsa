@@ -1,27 +1,36 @@
-# Modelos de la Fase 4
+# Modelos
 
-## M2: reversión a la media con saltos
+Todos simulan 10.000 trayectorias desde el primer día sin precio conocido. Solo promedian los 30 días
+objetivo.
 
-M2 estima la persistencia mediante una regresión AR(1), transforma el coeficiente en `kappa`,
-identifica saltos con un umbral robusto basado en la MAD y simula innovaciones ordinarias y saltos por
-separado. La simulación usa 10.000 trayectorias vectorizadas.
+- **M0, climatología.** Sortea ventanas históricas de 30 días que empiezan en el mismo mes del año.
+- **M1, caminata aleatoria.** Suma cambios históricos del logaritmo del precio, en bloques de 7 días.
+  Es la referencia y el modelo de la pérdida.
+- **M2, reversión a la media con saltos.** Estima un AR(1) por mínimos cuadrados. Separa los saltos con
+  un umbral sobre la desviación absoluta mediana. Su media de largo plazo es constante: no usa
+  estacionalidad, aportes ni embalses.
+- **M3, dos regímenes.** Separa los estados en el percentil 75 del log-precio. La transición depende de
+  si los aportes están por encima de su mediana y queda congelada durante la simulación.
 
-La implementación actual usa una media de largo plazo constante. La estacionalidad mensual y las
-covariables hidrológicas se congelarán en el origen en la siguiente revisión del modelo; no se
-presenta todavía M2 como modelo final.
+## Demanda conjunta en M1
 
-## M3: dos regímenes
+La demanda es un nivel (los últimos 28 días conocidos), por un efecto del día de la semana, por un
+choque. El choque se toma del mismo día histórico que el cambio de precio. Así se conserva la
+dependencia entre ambos.
 
-M3 separa estados normal y alto mediante el percentil 75 del log-precio. Estima una matriz de
-transición condicionada por si los aportes disponibles en el origen están por encima o por debajo de
-su mediana histórica. La transición elegida queda congelada durante los 30 días simulados.
+## Resultado del backtest corregido
 
-Los estados tienen suficientes observaciones en los orígenes evaluados, por lo que el modelo es
-identificable en sentido descriptivo. Sin embargo, su CRPS es peor que M1 en el backtest de esta fase.
-Por parsimonia y evidencia, M3 queda descartado como candidato principal.
+<!-- BEGIN:modelos -->
+| Modelo | CRPS | Diferencia con M1 [IC 95 %] | Cobertura del 90 % | Brier |
+|---|---:|---:|---:|---:|
+| M0 | 135,1 | 77,6 [40,1; 120,8] | 70,5 % | 0,170 |
+| M1 | 57,5 | referencia | 93,7 % | 0,063 |
+| M2 | 60,8 | 3,3 [-5,9; 13,6] | 92,6 % | 0,083 |
+| M3 | 106,2 | 48,7 [20,0; 82,7] | 45,3 % | 0,122 |
 
-## Resultado provisional
+Son 95 orígenes mensuales. **Ningún modelo le gana a M1, así que se conserva M1.** Peores que M1: M0, M3. No se distingue de M1: M2.
+<!-- END:modelos -->
 
-La tabla generada por `make backtest` conserva los puntajes de M0, M1, M2 y M3. La conclusión actual
-es que M1 sigue siendo la referencia: M2 no muestra una mejora clara y M3 empeora. Esta conclusión
-debe mantenerse aunque un modelo más complejo parezca más atractivo.
+![Diferencia de CRPS frente a M1](../reports/figures/09_crps_frente_a_m1.png)
+
+![Histogramas PIT](../reports/figures/10_pit.png)

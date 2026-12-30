@@ -1,7 +1,7 @@
 # Exploración
 
-Las figuras se generan con `make explore`. El corte excluye los últimos 24 meses completos
-disponibles; esos meses quedan reservados para la evaluación final. El comercializador es ilustrativo:
+Las figuras se generan con `make explore`. El corte excluye el periodo
+reservado, fijado en `config/assumptions.yaml`. El comercializador es ilustrativo:
 su demanda es una fracción fija de `DemaCome` del sistema.
 
 | Figura | Qué enseña |
