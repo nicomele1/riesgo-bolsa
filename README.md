@@ -146,7 +146,7 @@ Veces que el precio observado cayó dentro del intervalo del 90 %: M0 6 de 12, M
 
 ## Cómo reproducirlo
 
-Requiere Python 3.11. Funciona en equipos sin AVX. La primera descarga tarda cerca de 20 minutos.
+Requiere Python 3.11. Funciona en equipos sin AVX. La primera descarga tarda cerca de 25 minutos.
 
 ```bash
 make setup data backtest risk crisis report

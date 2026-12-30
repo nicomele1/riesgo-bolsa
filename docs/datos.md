@@ -27,6 +27,10 @@ de esa copia. Un mes al que le faltan días se vuelve a pedir en cada corrida.
 XM revisa sus datos. Si la respuesta cambia, la anterior se archiva en `versions/`, dentro de la
 carpeta de cada serie. Una respuesta con menos días nunca reemplaza a una más completa.
 
+Un mes completo que XM revise después no se vuelve a pedir. Una descarga nueva, hecha el 29 de
+diciembre de 2026, ya traía precios distintos en septiembre y octubre de 2026 frente a la del día 20.
+El resumen del README casi no cambió, y el backtest no cambió.
+
 Las tablas procesadas se escriben en Parquet y se ven en `data/processed/riesgo_bolsa.duckdb`. Los
 modelos y reportes solo leen hasta la fecha de corte.
 
